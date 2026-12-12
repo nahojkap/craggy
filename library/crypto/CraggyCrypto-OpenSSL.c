@@ -31,7 +31,7 @@ bool craggy_verifySignature(const craggy_roughtime_public_key_t rootPublicKey, c
         result = EVP_DigestVerify(md_ctx, signature, CRAGGY_ROUGHTIME_SIGNATURE_LENGTH, msg, msgLen);
     }
 
-    EVP_MD_CTX_free(md_ctx);
+    EVP_MD_CTX_free(md_ctx); 
 
     return result == 1;
 }
