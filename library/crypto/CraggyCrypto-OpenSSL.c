@@ -20,7 +20,7 @@
 
 bool craggy_verifySignature(const craggy_roughtime_public_key_t rootPublicKey, const uint8_t *signature, const uint8_t *msg, const size_t msgLen)
 {
-    EVP_PKEY *key = EVP_PKEY_new_raw_public_key(EVP_PKEY_ED25519, NULL,rootPublicKey,CRAGGY_ROUGH_TIME_PUBLIC_KEY_LENGTH);
+    EVP_PKEY *key = EVP_PKEY_new_raw_public_key(EVP_PKEY_ED25519, NULL,rootPublicKey, CRAGGY_ROUGHTIME_PUBLIC_KEY_LENGTH);
 
     EVP_MD_CTX *md_ctx = EVP_MD_CTX_create();
     EVP_MD_CTX_init(md_ctx);
@@ -28,18 +28,24 @@ bool craggy_verifySignature(const craggy_roughtime_public_key_t rootPublicKey, c
     int result = 0;
     if (1 ==  EVP_DigestVerifyInit(md_ctx, NULL, NULL, NULL, key))
     {
-        result = EVP_DigestVerify(md_ctx, signature, CRAGGY_ROUGH_TIME_SIGNATURE_LENGTH, msg, msgLen);
+        result = EVP_DigestVerify(md_ctx, signature, CRAGGY_ROUGHTIME_SIGNATURE_LENGTH, msg, msgLen);
     }
-    EVP_MD_CTX_free(md_ctx);
+
+    EVP_MD_CTX_free(md_ctx); 
 
     return result == 1;
 }
 
-bool craggy_calculateSHA512(const uint8_t *msg, const size_t msgLen, uint8_t hash[CRAGGY_ROUGH_TIME_HASH_LENGTH])
+bool craggy_calculateSHA512(const uint8_t *msg, const size_t msgLen, uint8_t hash[CRAGGY_ROUGHTIME_HASH_LENGTH])
 {
-    SHA512_CTX context;
-    SHA512_Init(&context);
-    SHA512_Update(&context, msg, msgLen);
-    SHA512_Final(hash, &context);
+    unsigned int hash_len;
+    EVP_MD_CTX *ctx = EVP_MD_CTX_new();
+
+    EVP_DigestInit_ex(ctx, EVP_sha512(), NULL);
+    EVP_DigestUpdate(ctx, msg, msgLen);
+    EVP_DigestFinal_ex(ctx, hash, &hash_len);
+
+    EVP_MD_CTX_free(ctx);
+
     return true;
 }

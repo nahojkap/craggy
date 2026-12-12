@@ -25,6 +25,7 @@ typedef enum {
     CraggyResultParseErrorInvalidPacket = 201,
     CraggyResultParseErrorMissingTags = 202,
     CraggyResultParseErrorTagSizeMismatch = 203,
+    CraggyResultParseErrorInvalidResponseType = 204,
 
     CraggyResultAuthenticationSignatureError = 300,
     CraggyResultAuthenticationHashError = 301,
@@ -45,7 +46,7 @@ typedef enum {
 #define CRAGGY_ROUGHTIME_HASH_LENGTH 32
 
 // Update to Draft 11
-#define CRAGGY_ROUGHTIME_VERSION 0x8000000c
+#define CRAGGY_ROUGHTIME_VERSION 0x1
 
 typedef uint8_t craggy_roughtime_payload_t[CRAGGY_ROUGHTIME_MIN_REQUEST_SIZE];
 

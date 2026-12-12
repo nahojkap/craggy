@@ -69,13 +69,15 @@ static const uint64_t CRAGGY_ROUGHTIME_HEADER = 0x4d49544847554f52;
 +============+======================+===============+
 | 0x00474953 | SIG                  | [[this memo]] |
 +------------+----------------------+---------------+
-| 0x00565253 | SRV                  | [[this memo]] |
-+------------+----------------------+---------------+
 | 0x00524556 | VER                  | [[this memo]] |
++------------+----------------------+---------------+
+| 0x00565253 | SRV                  | [[this memo]] |
 +------------+----------------------+---------------+
 | 0x434e4f4e | NONC                 | [[this memo]] |
 +------------+----------------------+---------------+
 | 0x454c4544 | DELE                 | [[this memo]] |
++------------+----------------------+---------------+
+| 0x45505954 | TYPE                 | [[this memo]] |
 +------------+----------------------+---------------+
 | 0x48544150 | PATH                 | [[this memo]] |
 +------------+----------------------+---------------+
@@ -104,10 +106,11 @@ static const uint64_t CRAGGY_ROUGHTIME_HEADER = 0x4d49544847554f52;
 */
 
 #define CRAGGY_TAG_SIG MAKE_TAG("SIG\0")
-#define CRAGGY_TAG_SRV MAKE_TAG("SRV\0")
 #define CRAGGY_TAG_VER MAKE_TAG("VER\0")
+#define CRAGGY_TAG_SRV MAKE_TAG("SRV\0")
 #define CRAGGY_TAG_NONCE MAKE_TAG("NONC")
 #define CRAGGY_TAG_DELE MAKE_TAG("DELE")
+#define CRAGGY_TAG_TYPE MAKE_TAG("TYPE")
 #define CRAGGY_TAG_PATH MAKE_TAG("PATH")
 #define CRAGGY_TAG_RADI MAKE_TAG("RADI")
 #define CRAGGY_TAG_PUBK MAKE_TAG("PUBK")
