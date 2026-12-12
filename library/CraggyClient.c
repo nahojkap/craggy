@@ -58,25 +58,28 @@ CraggyResult craggy_createRequest(craggy_roughtime_public_key_t rootPublicKey, c
 
     CraggyResult result = CraggyResultInternalError;
     size_t requestBufLen = 0;
-    size_t paddingLen = CRAGGY_ROUGHTIME_MIN_REQUEST_SIZE - (CRAGGY_ROUGHTIME_MESSAGE_HEADER_SIZE + craggy_messageHeaderLen(4) + CRAGGY_ROUGHTIME_NONCE_LENGTH + sizeof(uint32_t)  + 32);
+    size_t paddingLen = CRAGGY_ROUGHTIME_MIN_REQUEST_SIZE - (CRAGGY_ROUGHTIME_MESSAGE_HEADER_SIZE + craggy_messageHeaderLen(5) + CRAGGY_ROUGHTIME_NONCE_LENGTH + sizeof(uint32_t) + CRAGGY_ROUGHTIME_PUBLIC_KEY_LENGTH + sizeof(uint32_t) );
     uint8_t padding[paddingLen];
     craggy_memset(padding, 0, paddingLen);
+    uint32_t requestType = 0;
 
     CraggyRoughtimeMessageBuilder *builder = NULL;
-    if (craggy_createMessageBuilder(4, requestBuf+CRAGGY_ROUGHTIME_MESSAGE_HEADER_SIZE, CRAGGY_ROUGHTIME_MIN_REQUEST_SIZE-12, &builder)) {
+    if (craggy_createMessageBuilder(5, requestBuf+CRAGGY_ROUGHTIME_MESSAGE_HEADER_SIZE, CRAGGY_ROUGHTIME_MIN_REQUEST_SIZE-12, &builder)) {
         uint32_t version = CRAGGY_ROUGHTIME_VERSION;
         uint8_t srvHash[32];
         craggy_calculateSRVHash(rootPublicKey, srvHash);
         if (craggy_addTagData(builder, CRAGGY_TAG_VER, (uint8_t *) &version, sizeof(uint32_t))) {
             if (craggy_addTagData(builder, CRAGGY_TAG_SRV, srvHash, 32)) {
                 if (craggy_addTagData(builder, CRAGGY_TAG_NONCE, nonce, CRAGGY_ROUGHTIME_NONCE_LENGTH)) {
-                    if (craggy_addTagData(builder, CRAGGY_TAG_ZZZZ, padding, paddingLen)) {
-                        craggy_finish(builder, &requestBufLen);
-                        assert(requestBufLen == (CRAGGY_ROUGHTIME_MIN_REQUEST_SIZE-CRAGGY_ROUGHTIME_MESSAGE_HEADER_SIZE));
-                        // Insert the ROUGHTIME header + the size of the payload
-                        craggy_memcpy(requestBuf,&CRAGGY_ROUGHTIME_HEADER, sizeof(CRAGGY_ROUGHTIME_HEADER));
-                        craggy_memcpy(requestBuf+sizeof(uint64_t),&requestBufLen, sizeof(uint32_t));\
-                        result = CraggyResultSuccess;
+                    if (craggy_addTagData(builder, CRAGGY_TAG_TYPE, (uint8_t *)&requestType, sizeof(uint32_t))) {
+                        if (craggy_addTagData(builder, CRAGGY_TAG_ZZZZ, padding, paddingLen)) {
+                            craggy_finish(builder, &requestBufLen);
+                            assert(requestBufLen == (CRAGGY_ROUGHTIME_MIN_REQUEST_SIZE-CRAGGY_ROUGHTIME_MESSAGE_HEADER_SIZE));
+                            // Insert the ROUGHTIME header + the size of the payload
+                            craggy_memcpy(requestBuf,&CRAGGY_ROUGHTIME_HEADER, sizeof(CRAGGY_ROUGHTIME_HEADER));
+                            craggy_memcpy(requestBuf+sizeof(uint64_t),&requestBufLen, sizeof(uint32_t));
+                            result = CraggyResultSuccess;
+                        }
                     }
                 }
             }
@@ -170,11 +173,25 @@ CraggyResult craggy_processResponse(craggy_roughtime_request_t request, craggy_r
     }
 
     // Validate the tags are present and accounted for - we do them all here to somewhat simplify the flow in the code
-
-    if (!craggy_hasTag(message, CRAGGY_TAG_SREP) || !craggy_hasTag(message, CRAGGY_TAG_SIG) || !craggy_hasTag(message, CRAGGY_TAG_INDX) ||
+    if (!craggy_hasTag(message, CRAGGY_TAG_SIG) || !craggy_hasTag(message, CRAGGY_TAG_NONCE) || !craggy_hasTag(message, CRAGGY_TAG_TYPE) || !craggy_hasTag(message, CRAGGY_TAG_SREP) || !craggy_hasTag(message, CRAGGY_TAG_INDX) ||
         !craggy_hasTag(message, CRAGGY_TAG_PATH) || !craggy_hasTag(message, CRAGGY_TAG_CERT)) {
         ERROR_OCCURRED(CraggyResultParseErrorMissingTags);
     }
+
+    // First, validate the type is a response type
+    if (!craggy_getFixedLenTag(message, CRAGGY_TAG_TYPE, 4,&nestedData)) {
+        ERROR_OCCURRED(CraggyResultParseError);
+    }
+    uint32_t responseType = 0;
+    craggy_memcpy(&responseType, nestedData, sizeof(uint32_t));
+    if (responseType != 1) {
+        ERROR_OCCURRED(CraggyResultParseErrorInvalidResponseType);
+    }   
+
+    // simply print hello for debugging
+    printf("Hello, World!\n");
+
+    // FIXME: Validate the nonce matches the request nonce    
 
     // Validate the CERT message tags
     if (!craggy_getTag(message, CRAGGY_TAG_CERT, &nestedData, &nestedDataSize)) {
@@ -230,10 +247,12 @@ CraggyResult craggy_processResponse(craggy_roughtime_request_t request, craggy_r
         ERROR_OCCURRED(CraggyResultParseErrorTagSizeMismatch);
     }
 
-    if (!craggy_verifySignatureWithContext(rootPublicKey, "RoughTime v1 delegation signature", signature, craggy_getMessageBuffer(delegationMessage), craggy_getMessageBufferSize(delegationMessage))) {
+    if (!craggy_verifySignatureWithContext(rootPublicKey, "Roughtime v1 delegation signature", signature, craggy_getMessageBuffer(delegationMessage), craggy_getMessageBufferSize(delegationMessage))) {
         ERROR_OCCURRED(CraggyResultAuthenticationSignatureError);
     }
 
+    // simply print hello for debugging
+    printf("Hello, World!\n");
     /** 2. Verify the top-level signature of the signed response message using the public key from the delegation. */
 
     if (!craggy_getFixedLenTag(delegationMessage, CRAGGY_TAG_PUBK, CRAGGY_ROUGHTIME_PUBLIC_KEY_LENGTH,
@@ -244,7 +263,7 @@ CraggyResult craggy_processResponse(craggy_roughtime_request_t request, craggy_r
         ERROR_OCCURRED(CraggyResultParseErrorTagSizeMismatch);
     }
 
-    if (!craggy_verifySignatureWithContext(delegationPublicKey, "RoughTime v1 response signature", signature, craggy_getMessageBuffer(srepMessage), craggy_getMessageBufferSize(srepMessage))) {
+    if (!craggy_verifySignatureWithContext(delegationPublicKey, "Roughtime v1 response signature", signature, craggy_getMessageBuffer(srepMessage), craggy_getMessageBufferSize(srepMessage))) {
         ERROR_OCCURRED(CraggyResultAuthenticationSignatureError);
     }
 

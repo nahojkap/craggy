@@ -238,7 +238,17 @@ bool craggy_createMessageBuilder(const size_t numTags, uint8_t *out, size_t outL
 
 bool craggy_addTag(CraggyRoughtimeMessageBuilder *builder, craggy_tag_t tag, size_t len, uint8_t **out_data) {
 
-    if (!builder->valid || len % 4 != 0 || builder->len < len || builder->tagsAdded >= builder->numTags ||
+    // print validity of builder for debugging
+    printf("Builder valid: %d\n", builder->valid);
+
+    // print the previous tag and the current tag for debugging
+    printf("Previous tag: %u, Current tag: %u\n", builder->previousTag, tag);
+    // print tags added vs num tags for debugging
+    printf("Tags added: %u, Num tags: %u\n", builder->tagsAdded, builder->numTags);
+    // print the length of the data and the remaining length for debugging
+    printf("Length of data: %zu, Remaining length: %zu\n", len, builder->len);
+
+            if (!builder->valid || len % 4 != 0 || builder->len < len || builder->tagsAdded >= builder->numTags ||
         (builder->havePreviousTag && tag <= builder->previousTag)) {
         return false;
     }
